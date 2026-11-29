@@ -89,6 +89,10 @@ export interface ClientOrder {
 export interface ClientOrdersQuery {
   pageIndex?: number;
   pageSize?: number;
+  /** Server-side partial match on the client's name. */
+  name?: string;
+  /** Server-side match on the client's phone. */
+  phone?: string;
 }
 
 /** POST /dashboard/client-orders/{id}/convert-to-contract */
