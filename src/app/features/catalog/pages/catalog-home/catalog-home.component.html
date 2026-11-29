@@ -48,13 +48,23 @@
           <span class="ord-pending-badge">{{ pendingCount() }} معلقة</span>
           <span class="ord-total-badge">{{ count() }} إجمالي</span>
         </div>
-        <button type="button" class="btn btn-sm d-inline-flex align-items-center gap-1" [disabled]="loadingOrders()"
-          (click)="loadClientOrders(true)">
-          @if (loadingOrders()) {
-          <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+        <div class="ord-filters">
+          <input class="ord-search" type="search" placeholder="بحث باسم العميل" aria-label="بحث باسم العميل"
+            [value]="orderName()" (input)="onOrderNameInput($any($event.target).value)" />
+          <input class="ord-search cv-ltr" type="search" inputmode="tel" placeholder="رقم الهاتف"
+            aria-label="بحث برقم الهاتف" [value]="orderPhone()"
+            (input)="onOrderPhoneInput($any($event.target).value)" />
+          @if (hasOrderFilter()) {
+          <button type="button" class="btn btn-sm" (click)="clearOrderSearch()">مسح</button>
           }
-          <span>تحديث</span>
-        </button>
+          <button type="button" class="btn btn-sm d-inline-flex align-items-center gap-1" [disabled]="loadingOrders()"
+            (click)="loadClientOrders(true)">
+            @if (loadingOrders()) {
+            <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+            }
+            <span>تحديث</span>
+          </button>
+        </div>
       </div>
       <div class="tw mb-0">
         <table class="w-100">
@@ -142,6 +152,8 @@
               <td colspan="9" class="text-center fs-11 text-muted">
                 @if (loadingOrders()) {
                 جاري تحميل الطلبات...
+                } @else if (hasOrderFilter()) {
+                لا توجد طلبات مطابقة للبحث
                 } @else {
                 لا توجد طلبات حالياً
                 }

@@ -71,6 +71,13 @@
   font-weight: 700;
 }
 
+.ord-filters {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
 .ord-total-badge {
   font-size: 10px;
   padding: 2px 9px;

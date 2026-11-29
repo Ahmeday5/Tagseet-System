@@ -80,9 +80,13 @@ export class CatalogService {
   }
 
   private toParams(query: ClientOrdersQuery): Record<string, unknown> {
+    const name = query.name?.trim();
+    const phone = query.phone?.trim();
     return {
       PageIndex: query.pageIndex ?? 1,
       PageSize: query.pageSize ?? DEFAULT_PAGE_SIZE,
+      ...(name ? { name } : {}),
+      ...(phone ? { phone } : {}),
     };
   }
 

@@ -1,5 +1,5 @@
 import {
-  ChangeDetectionStrategy, Component, computed, inject, OnInit, signal,
+  ChangeDetectionStrategy, Component, computed, DestroyRef, inject, OnInit, signal,
 } from '@angular/core';
 import { CurrencyArPipe } from '../../../../shared/pipes/currency-ar.pipe';
 import { ToastService } from '../../../../core/services/toast.service';
@@ -25,6 +25,7 @@ interface InstallmentRow {
 }
 
 const DEFAULT_PAGE_SIZE = 10;
+const ORDER_SEARCH_DEBOUNCE_MS = 400;
 
 @Component({
   selector: 'app-catalog-home',
@@ -45,6 +46,10 @@ export class CatalogHomeComponent implements OnInit {
   private readonly toast  = inject(ToastService);
   private readonly dialog = inject(DialogService);
 
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.clearOrderSearchTimer());
+  }
+
   /** Exposed so the template can gate write actions with `*appHasPermission`. */
   protected readonly PERMS = PERMISSIONS;
 
@@ -56,6 +61,14 @@ export class CatalogHomeComponent implements OnInit {
   protected readonly searchTerm     = signal('');
   protected readonly loadingOrders  = signal(false);
   protected readonly rejectingId    = signal<number | null>(null);
+
+  // ── server-side order search ──
+  protected readonly orderName  = signal('');
+  protected readonly orderPhone = signal('');
+  protected readonly hasOrderFilter = computed(
+    () => !!this.orderName().trim() || !!this.orderPhone().trim(),
+  );
+  private orderSearchTimer: ReturnType<typeof setTimeout> | null = null;
 
   // ── server pagination ──
   protected readonly pageIndex  = signal(1);
@@ -138,6 +151,8 @@ export class CatalogHomeComponent implements OnInit {
     const query = {
       pageIndex: this.pageIndex(),
       pageSize: this.pageSize(),
+      name: this.orderName(),
+      phone: this.orderPhone(),
     };
     const stream$ = force
       ? this.svc.refreshClientOrders(query)
@@ -165,6 +180,40 @@ export class CatalogHomeComponent implements OnInit {
       next: (n) => this.pendingCount.set(n),
       error: () => {},
     });
+  }
+
+  protected onOrderNameInput(value: string): void {
+    this.orderName.set(value);
+    this.scheduleOrderSearch();
+  }
+
+  protected onOrderPhoneInput(value: string): void {
+    this.orderPhone.set(value);
+    this.scheduleOrderSearch();
+  }
+
+  protected clearOrderSearch(): void {
+    this.clearOrderSearchTimer();
+    this.orderName.set('');
+    this.orderPhone.set('');
+    this.pageIndex.set(1);
+    this.loadClientOrders();
+  }
+
+  private scheduleOrderSearch(): void {
+    this.clearOrderSearchTimer();
+    this.orderSearchTimer = setTimeout(() => {
+      this.orderSearchTimer = null;
+      this.pageIndex.set(1);
+      this.loadClientOrders();
+    }, ORDER_SEARCH_DEBOUNCE_MS);
+  }
+
+  private clearOrderSearchTimer(): void {
+    if (this.orderSearchTimer) {
+      clearTimeout(this.orderSearchTimer);
+      this.orderSearchTimer = null;
+    }
   }
 
   protected onPageChange(page: number): void {
