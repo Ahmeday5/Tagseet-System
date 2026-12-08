@@ -338,7 +338,7 @@
                   @let busy = deletingPaymentId() === p.id;
                   <tr>
                     <td class="cv-ltr ss-pay-voucher" [title]="p.voucherNumber">
-                      {{ p.voucherNumber | voucherAr }}
+                      {{ $index + 1 }}
                     </td>
                     <td class="text-center">{{ formatDate(p.date) }}</td>
                     <td>{{ representativeLabel(p.representativeName) }}</td>

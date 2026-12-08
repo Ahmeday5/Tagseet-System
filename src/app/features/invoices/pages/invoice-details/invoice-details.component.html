@@ -93,7 +93,7 @@
           <span></span><span></span><span></span><span></span>
         </div>
         <div>
-          <div class="id-doc-brand-name">تقسيط برو</div>
+          <div class="id-doc-brand-name">الإيمان للتقسيط</div>
           <div class="id-doc-brand-sub">فاتورة مشتريات</div>
         </div>
       </div>
@@ -137,14 +137,14 @@
       </div>
 
       <div class="id-party id-party-dates">
-        <div class="id-party-label">المواعيد</div>
+        <div class="id-party-label">بيانات الفاتورة</div>
         <div class="id-date-row">
           <span class="id-date-label">تاريخ الفاتورة</span>
           <span class="id-date-val">{{ formatDate(inv.invoiceDate) }}</span>
         </div>
         <div class="id-date-row">
-          <span class="id-date-label">تاريخ الاستحقاق</span>
-          <span class="id-date-val">{{ formatDate(inv.dueDate) }}</span>
+          <span class="id-date-label">المندوب / الإدارة</span>
+          <span class="id-date-val">{{ inv.representativeName || 'الإدارة' }}</span>
         </div>
       </div>
     </section>
@@ -220,12 +220,8 @@
           <span>الخصم الإجمالي</span>
           <span class="id-tot-disc">− {{ inv.discountAmount | currencyAr: true }}</span>
         </div>
-        <div class="id-tot-row">
-          <span>ضريبة القيمة المضافة</span>
-          <span>{{ inv.taxAmount | currencyAr: true }}</span>
-        </div>
         <div class="id-tot-grand">
-          <span>الإجمالي شامل الضريبة</span>
+          <span>الإجمالي</span>
           <span>{{ inv.totalAmount | currencyAr: true }}</span>
         </div>
         <div class="id-tot-row id-tot-paid">
@@ -240,7 +236,7 @@
     </section>
 
     <footer class="id-doc-foot">
-      <div>تم إنشاء هذه الفاتورة بواسطة نظام تقسيط برو</div>
+      <div>تم إنشاء هذه الفاتورة بواسطة نظام الإيمان للتقسيط</div>
     </footer>
   </article>
 

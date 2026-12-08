@@ -15,7 +15,6 @@ import { PaginationComponent } from '../../../../shared/components/pagination/pa
 import { BadgeComponent } from '../../../../shared/components/badge/badge.component';
 import { CurrencyArPipe } from '../../../../shared/pipes/currency-ar.pipe';
 import { DateArPipe } from '../../../../shared/pipes/date-ar.pipe';
-import { VoucherArPipe } from '../../../../shared/pipes/voucher-ar.pipe';
 import { ApiError } from '../../../../core/models/api-response.model';
 import { ToastService } from '../../../../core/services/toast.service';
 import { DialogService } from '../../../../core/services/dialog.service';
@@ -54,7 +53,6 @@ const DIFFERENCE_TOLERANCE = 0.005;
     CurrencyArPipe,
     AmountArPipe,
     DateArPipe,
-    VoucherArPipe,
     CompanyBalanceModalComponent,
   ],
   templateUrl: './company-profit-statement-modal.component.html',

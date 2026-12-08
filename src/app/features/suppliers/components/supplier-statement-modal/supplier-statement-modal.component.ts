@@ -13,7 +13,6 @@ import { DecimalPipe } from '@angular/common';
 import { catchError, of } from 'rxjs';
 import { ModalComponent } from '../../../../shared/components/modal/modal.component';
 import { CurrencyArPipe } from '../../../../shared/pipes/currency-ar.pipe';
-import { VoucherArPipe } from '../../../../shared/pipes/voucher-ar.pipe';
 import { BadgeComponent, BadgeType } from '../../../../shared/components/badge/badge.component';
 import { ApiError } from '../../../../core/models/api-response.model';
 import { LookupItem } from '../../../../core/models/lookup.model';
@@ -65,7 +64,6 @@ const STATUS_LABEL: Record<SupplierStatementInvoiceStatus, string> = {
     DecimalPipe,
     ModalComponent,
     CurrencyArPipe,
-    VoucherArPipe,
     BadgeComponent,
     SupplierPaymentModalComponent,
   ],

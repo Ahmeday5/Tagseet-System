@@ -123,7 +123,7 @@
           <tr>
             <td class="cps-date">{{ e.date | dateAr: 'short' }}</td>
             <td class="cps-voucher" [title]="e.voucherNumber ?? ''">
-              {{ e.voucherNumber | voucherAr }}
+              {{ (pageIndex() - 1) * pageSize() + $index + 1 }}
             </td>
             <td>
               <app-badge [text]="row.voucherLabel" [type]="row.voucherBadge" />
