@@ -9,18 +9,17 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { map } from 'rxjs';
+import { firstValueFrom, map } from 'rxjs';
 
 import { ModalComponent } from '../../../../shared/components/modal/modal.component';
 import { PaginationComponent } from '../../../../shared/components/pagination/pagination.component';
 import { BadgeComponent } from '../../../../shared/components/badge/badge.component';
 import { CurrencyArPipe } from '../../../../shared/pipes/currency-ar.pipe';
 import { DateArPipe } from '../../../../shared/pipes/date-ar.pipe';
+import { WhatsappShareButtonComponent } from '../../../../shared/components/whatsapp-share-button/whatsapp-share-button.component';
 import { ApiError } from '../../../../core/models/api-response.model';
-import { ToastService } from '../../../../core/services/toast.service';
-import { apiErrorToMessage } from '../../../../core/utils/api-error.util';
+import { PdfExportService } from '../../../../core/services/pdf-export.service';
 import { fetchAllPages } from '../../../../core/utils/api-list.util';
-import { reserveWhatsappShare } from '../../../../shared/utils/whatsapp-share.util';
 
 import { CapitalClassificationsService } from '../../services/capital-classifications.service';
 import {
@@ -30,9 +29,11 @@ import {
 } from '../../models/capital-classification.model';
 import { periodTitle } from '../../constants/period-title.util';
 import {
-  buildClassificationWhatsappMessage,
+  buildClassificationStatementReport,
   classificationEntryTypeLabel,
-} from '../../constants/classification-whatsapp.util';
+  classificationStatementCaption,
+  classificationStatementFileName,
+} from '../../constants/classification-statement.util';
 
 const DEFAULT_PAGE_SIZE = 10;
 
@@ -50,18 +51,9 @@ const DEFAULT_PAGE_SIZE = 10;
     BadgeComponent,
     CurrencyArPipe,
     DateArPipe,
+    WhatsappShareButtonComponent,
   ],
   templateUrl: './capital-classification-statement-modal.component.html',
-  styles: [
-    `.btn-wa {
-      border-color: #25d366;
-      color: #128c7e;
-    }
-    .btn-wa:hover:not(:disabled) {
-      background: #25d366;
-      color: #fff;
-    }`,
-  ],
 })
 export class CapitalClassificationStatementModalComponent {
   readonly open = input.required<boolean>();
@@ -69,7 +61,7 @@ export class CapitalClassificationStatementModalComponent {
   readonly closed = output<void>();
 
   private readonly service = inject(CapitalClassificationsService);
-  private readonly toast = inject(ToastService);
+  private readonly pdf = inject(PdfExportService);
 
   protected readonly statement = signal<CapitalClassificationStatement | null>(null);
   protected readonly loading = signal(false);
@@ -82,8 +74,6 @@ export class CapitalClassificationStatementModalComponent {
   protected readonly appliedTo = signal('');
   protected readonly pageIndex = signal(1);
   protected readonly pageSize = signal(DEFAULT_PAGE_SIZE);
-  /** Fetching every page for the WhatsApp message. */
-  protected readonly sharing = signal(false);
 
   protected readonly title = computed(
     () => `كشف حساب تصنيف — ${this.classification()?.name ?? ''}`,
@@ -92,16 +82,6 @@ export class CapitalClassificationStatementModalComponent {
   protected readonly count = computed(() => this.statement()?.entries?.count ?? 0);
   protected readonly totalPages = computed(() => this.statement()?.entries?.totalPages ?? 0);
   protected readonly hasDates = computed(() => !!this.fromDate() || !!this.toDate());
-
-  /**
-   * Serial of the first row on the shown page — rows are numbered 1, 2, 3…
-   * in statement order across pages (taken from the loaded page, so numbers
-   * stay right while the next page is still loading).
-   */
-  protected readonly rowOffset = computed(() => {
-    const page = this.statement()?.entries;
-    return Math.max(0, ((page?.pageIndex ?? 1) - 1) * (page?.pageSize ?? this.pageSize()));
-  });
 
   protected readonly typeLabel = classificationEntryTypeLabel;
 
@@ -161,49 +141,59 @@ export class CapitalClassificationStatementModalComponent {
     this.closed.emit();
   }
 
-  /**
-   * Shares the full statement on WhatsApp — every movement of the applied
-   * period (all pages), numbered like the table, plus the totals.
-   */
-  protected shareOnWhatsApp(): void {
+  /** Caption sent with the PDF — reflects the period the shown totals cover. */
+  protected readonly whatsappCaption = computed(() => {
     const st = this.statement();
     const c = this.classification();
-    if (!st || !c || this.sharing()) return;
+    if (!st || !c) return '';
+    return classificationStatementCaption({
+      classificationName: c.name,
+      period: this.appliedPeriodLabel(),
+      totals: st,
+    });
+  });
 
-    // Reserved inside the click so the popup isn't blocked after the fetch.
-    const share = reserveWhatsappShare();
+  protected readonly fileName = computed(() =>
+    classificationStatementFileName(this.classification()?.name ?? ''),
+  );
+
+  /**
+   * The full ledger of the applied period (every page, not just the shown
+   * one) as a PDF — invoked by the WhatsApp share button on click.
+   */
+  protected readonly buildStatementPdf = async (): Promise<string> => {
+    const st = this.statement();
+    const c = this.classification();
+    if (!st || !c) throw new Error('No classification statement loaded');
     const from = this.appliedFrom();
     const to = this.appliedTo();
-    this.sharing.set(true);
 
-    fetchAllPages<CapitalClassificationStatementEntry>((pageIndex, pageSize) =>
-      this.service
-        .statement(
-          c.id,
-          { pageIndex, pageSize, fromDate: from || undefined, toDate: to || undefined },
-          true,
-        )
-        .pipe(map((res) => res.entries)),
-    ).subscribe({
-      next: (entries) => {
-        this.sharing.set(false);
-        share.send(
-          buildClassificationWhatsappMessage(c.name, st, entries, this.periodLine(from, to)),
-        );
-      },
-      error: (err: ApiError) => {
-        this.sharing.set(false);
-        share.cancel();
-        this.toast.error(apiErrorToMessage(err, 'تعذّر تجهيز كشف الحساب للمشاركة'));
-      },
-    });
-  }
+    const entries = await firstValueFrom(
+      fetchAllPages<CapitalClassificationStatementEntry>((pageIndex, pageSize) =>
+        this.service
+          .statement(
+            c.id,
+            { pageIndex, pageSize, fromDate: from || undefined, toDate: to || undefined },
+            true,
+          )
+          .pipe(map((res) => res.entries)),
+      ),
+    );
 
-  private periodLine(from: string, to: string): string {
-    if (from && to) return `الفترة: من ${from} إلى ${to}`;
-    if (from) return `الفترة: من ${from}`;
-    if (to) return `الفترة: حتى ${to}`;
-    return 'الفترة: كل الحركات';
+    return this.pdf.renderReport(
+      buildClassificationStatementReport({
+        classificationName: c.name,
+        period: this.appliedPeriodLabel(),
+        totals: st,
+        entries,
+      }),
+    );
+  };
+
+  private appliedPeriodLabel(): string | null {
+    const from = this.appliedFrom();
+    const to = this.appliedTo();
+    return periodTitle('', from, to).trim() || null;
   }
 
   private fetch(force: boolean): void {

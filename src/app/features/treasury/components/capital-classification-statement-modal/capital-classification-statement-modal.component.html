@@ -40,20 +40,15 @@
       }
       <span>تحديث</span>
     </button>
-    <button
-      type="button"
-      class="btn btn-sm btn-wa d-inline-flex align-items-center gap-1 ms-auto"
-      [disabled]="loading() || sharing() || !statement()"
-      title="مشاركة كشف الحساب كاملاً عبر واتساب"
-      (click)="shareOnWhatsApp()"
-    >
-      @if (sharing()) {
-      <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
-      } @else {
-      <span aria-hidden="true">🟢</span>
-      }
-      <span>واتساب</span>
-    </button>
+    <span class="ms-auto">
+      <app-whatsapp-share-button
+        [pdf]="buildStatementPdf"
+        [fileName]="fileName()"
+        [caption]="whatsappCaption()"
+        [disabled]="loading() || !statement()"
+        label="واتساب"
+      />
+    </span>
   </div>
 
   @if (error(); as msg) {
@@ -75,10 +70,10 @@
         </tr>
       </thead>
       <tbody>
-        @for (e of entries(); track e.id; let i = $index) {
+        @for (e of entries(); track e.id) {
         <tr>
           <td class="fs-10">{{ e.date | dateAr: 'short' }}</td>
-          <td class="fs-10 fw-600" [title]="e.voucherNumber || ''">{{ rowOffset() + i + 1 }}</td>
+          <td class="fs-10 fw-600">{{ e.voucherNumber || '—' }}</td>
           <td class="fw-600">{{ e.shareholderName }}</td>
           <td>
             <app-badge [text]="typeLabel(e)"
