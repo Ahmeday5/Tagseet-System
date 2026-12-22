@@ -15,6 +15,7 @@ import {
   Shareholder,
   ShareholdersSummary,
 } from '../../models/shareholder.model';
+import { ProfitRoundingFixResult } from '../../models/profit-settlement.model';
 import {
   hasPostableProfits,
   ProfitSettlementPreview,
@@ -100,6 +101,8 @@ export class ShareholdersComponent {
   protected readonly reconcileDone = signal(this.storage.get(RECONCILE_DONE_KEY) === '1');
   protected readonly reconcileReport = signal<ReconcileHistoricalReport | null>(null);
   protected readonly consolidating = signal(false);
+  protected readonly fixingRounding = signal(false);
+  protected readonly roundingFix = signal<ProfitRoundingFixResult | null>(null);
 
   // ── filters ──
   protected readonly searchTerm = signal('');
@@ -630,6 +633,39 @@ export class ShareholdersComponent {
       error: (err: ApiError) => {
         this.consolidating.set(false);
         this.toast.error(apiErrorToMessage(err, 'تعذّر تجميع السندات القديمة'));
+      },
+    });
+  }
+
+  /** Admin maintenance — zeroes sub-1.00 rounding residue in the profits treasury. Idempotent. */
+  protected async runFixRounding(): Promise<void> {
+    if (this.fixingRounding()) return;
+    const ok = await this.dialog.confirm({
+      title: 'تسوية فروق التقريب',
+      message:
+        'سيتم تصفية فروق التقريب الصغيرة (أقل من 1.00) المتبقية في خزنة الأرباح على حساب الشركة. ' +
+        'المبالغ الأكبر لا تُلمس وتُعرض للمراجعة. العملية آمنة ويمكن تكرارها. هل تريد المتابعة؟',
+      confirmText: 'تنفيذ التسوية',
+      cancelText: 'إلغاء',
+      type: 'warning',
+    });
+    if (!ok) return;
+
+    this.fixingRounding.set(true);
+    this.service.fixSettlementRounding().subscribe({
+      next: (r) => {
+        this.fixingRounding.set(false);
+        if (r.status === 'NeedsReview') {
+          this.roundingFix.set(r);
+          return;
+        }
+        const msg = r.message || (r.applied ? 'تمت تسوية فروق التقريب' : 'لا توجد فروق تقريب');
+        if (r.applied) this.toast.success(msg);
+        else this.toast.info(msg);
+      },
+      error: (err: ApiError) => {
+        this.fixingRounding.set(false);
+        this.toast.error(apiErrorToMessage(err, 'تعذّر تسوية فروق التقريب'));
       },
     });
   }

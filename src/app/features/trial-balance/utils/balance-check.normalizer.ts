@@ -2,6 +2,7 @@ import {
   BalanceCheck,
   BalanceProfit,
   BalanceReceivables,
+  BalanceRepresentativeProfit,
   BalanceShareholder,
   BalanceSubAccount,
   BalanceSupplier,
@@ -40,6 +41,7 @@ export function normalizeBalanceCheck(raw: unknown): BalanceCheck {
       companyBalance: num(obligations['companyBalance']),
       shareholders: list(obligations['shareholders'], toShareholder),
       profit: toProfit(asRecord(obligations['profit'])),
+      deferredProfit: num(obligations['deferredProfit']),
       supplierPayablesTotal: num(obligations['supplierPayablesTotal']),
       suppliers: list(obligations['suppliers'], toSupplier),
       total: num(obligations['total']),
@@ -104,6 +106,18 @@ function toProfit(r: RawRecord): BalanceProfit {
     distributedProfit: num(r['distributedProfit']),
     representativeCommission: num(r['representativeCommission']),
     totalProfit: num(r['totalProfit']),
+    profitsTreasury: num(r['profitsTreasury']),
+    companyProfitsTreasury: num(r['companyProfitsTreasury']),
+    representativesProfits: num(r['representativesProfits']),
+    representatives: list(r['representatives'], toRepresentativeProfit),
+  };
+}
+
+function toRepresentativeProfit(r: RawRecord): BalanceRepresentativeProfit {
+  return {
+    representativeId: num(r['representativeId']),
+    representativeName: str(r['representativeName']),
+    amount: num(r['amount']),
   };
 }
 
